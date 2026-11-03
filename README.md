@@ -4,6 +4,8 @@
 
 <h1 align="center">Time Lens · 时光镜</h1>
 
+<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+
 <p align="center"><strong>网站访问计时、可视化与 Google 账户跨设备同步。</strong></p>
 
 <p align="center">
