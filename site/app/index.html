@@ -3,18 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Time Lens · 时光镜</title>
+    <title>云端记录 · Time Lens 时光镜</title>
     <link rel="stylesheet" href="dashboard.css" />
-  <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js" defer></script>
-<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js" defer></script>
-<script src="../cloud-auth.js" defer></script><script src="cloud-bridge.js" defer></script><link rel="stylesheet" href="../cloud.css"></head>
-  <body class="cloud-view auth-wait"><div id="auth-gate" class="auth-gate"><section class="auth-card"><img src="../logo.png" alt="" width="64" height="64"><h1>Time Lens · 时光镜</h1><p>登录 Google 账户，查看原设备已同步的使用记录。</p><button data-cloud-login>使用 Google 登录</button><p id="auth-message" role="status">正在读取登录状态…</p><a href="../">返回网站首页</a></section></div>
-    <main class="content"><p id="cloud-read-error" class="toast show error" role="alert" hidden></p>
-      <div class="app-header"><div class="app-brand"><img src="icons/timer.svg" alt="" /><span data-i18n="popupBrand">时光镜</span></div><button id="openSettings" class="icon-button" type="button" data-i18n-title="navSettings" data-i18n-aria="navSettings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 2.2-1.8 1-2.2-.6-2 3.5 1.7 1.6v2.6l-1.7 1.6 2 3.5 2.2-.6 1.8 1L9 21h6l.5-2.2 1.8-1 2.2.6 2-3.5-1.7-1.6v-2.6l1.7-1.6-2-3.5-2.2.6-1.8-1L15 3Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <link rel="icon" href="../logo.png" />
+    <link rel="stylesheet" href="../cloud.css" />
+    <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js" defer></script>
+    <script src="../cloud-auth.js" defer></script>
+    <script src="cloud-bridge.js" defer></script>
+  </head>
+  <body class="cloud-view auth-wait">
+    <div id="auth-gate" class="auth-gate">
+      <section class="auth-card" aria-labelledby="login-title">
+        <div class="login-brand"><img src="../logo.png" alt="" width="36" height="36">Time Lens · 时光镜</div>
+        <h1 id="login-title">查看云端记录</h1>
+        <p>查看扩展已同步的网站排行和浏览趋势。网页只读取记录，不会为当前浏览计时。</p>
+        <button type="button" data-cloud-login data-cloud-label="使用 Google 登录">使用 Google 登录</button>
+        <p id="auth-message" role="status">正在读取登录状态…</p>
+        <div class="auth-links"><a href="../">返回首页</a><a href="../privacy.html">隐私说明</a></div>
+      </section>
+    </div>
+    <main class="content">
+      <header class="app-header">
+        <a class="app-brand" href="../"><img src="icons/timer.svg" alt="" /><span data-i18n="popupBrand">时光镜</span></a>
+        <h1 data-i18n="cloudTitle">云端记录</h1>
+        <button id="openSettings" class="icon-button" type="button" data-i18n-title="navSettings" data-i18n-aria="navSettings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 2.2-1.8 1-2.2-.6-2 3.5 1.7 1.6v2.6l-1.7 1.6 2 3.5 2.2-.6 1.8 1L9 21h6l.5-2.2 1.8-1 2.2.6 2-3.5-1.7-1.6v-2.6l1.7-1.6-2-3.5-2.2.6-1.8-1L15 3Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </header>
+      <p id="cloud-read-error" role="alert" hidden></p>
         <section id="overview" class="page active">
           <header class="page-header">
-            <div><p class="kicker" data-i18n="overviewKicker">YOUR DIGITAL RHYTHM</p><h1 data-i18n="overviewTitle">时间都去了哪里？</h1></div>
-            <div class="period-toolbar" data-i18n-aria="periodToolbarLabel" aria-label="统计周期">
+            <div class="period-toolbar" role="group" data-i18n-aria="periodToolbarLabel" aria-label="统计周期">
+              <div class="period-filters">
               <select id="dataScope" data-i18n-aria="cloudView" aria-label="统计范围"><option value="all" data-i18n="cloudAll">所有设备</option><option value="local" data-i18n="cloudLocal">仅本机</option></select>
               <select id="periodType" data-i18n-aria="periodTypeLabel" aria-label="选择统计周期">
                 <option value="daily" selected data-i18n="periodDaily">日</option>
@@ -24,11 +43,16 @@
                 <option value="yearly" data-i18n="periodYearly">年</option>
                 <option value="all" data-i18n="periodAll">所有时间</option>
               </select>
-              <button id="previousPeriod" class="period-arrow" data-i18n-title="periodPrevious" data-i18n-aria="periodPrevious" title="上一周期" aria-label="上一周期">‹</button>
-              <div class="period-current"><small data-i18n="periodCurrent">当前查看</small><strong id="periodLabel">—</strong></div>
-              <button id="nextPeriod" class="period-arrow" data-i18n-title="periodNext" data-i18n-aria="periodNext" title="下一周期" aria-label="下一周期">›</button>
+              </div>
+              <div class="period-navigation">
+                <button id="previousPeriod" class="period-arrow" data-i18n-title="periodPrevious" data-i18n-aria="periodPrevious" title="上一周期" aria-label="上一周期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+                <strong id="periodLabel" aria-live="polite">—</strong>
+                <button id="nextPeriod" class="period-arrow" data-i18n-title="periodNext" data-i18n-aria="periodNext" title="下一周期" aria-label="下一周期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+              </div>
+              <div class="period-jump">
               <input id="periodAnchor" type="date" data-i18n-title="periodJumpDate" data-i18n-aria="periodJumpDate" title="跳转到指定日期" aria-label="跳转到指定日期" />
               <button id="resetPeriod" class="period-reset" data-i18n="periodReset">回到本期</button>
+              </div>
             </div>
           </header>
 
@@ -39,29 +63,31 @@
               <article class="metric"><small data-i18n="metricVisitCount">访问次数</small><strong id="visitCount">—</strong><span id="activeDays">—</span></article>
             </div>
             <article class="panel chart-panel">
-              <div class="panel-title"><div><small data-i18n="trendLabel">趋势</small><h2 id="trendHeading">—</h2></div><span id="trendTotal" class="chip">—</span></div>
+              <div class="panel-title"><h2 data-i18n="trendLabel">趋势</h2><span id="trendHeading">—</span></div>
               <div class="canvas-wrap"><canvas id="trendChart" tabindex="0" data-i18n-aria="trendChartLabel" aria-label="每日浏览时长趋势图"></canvas><div id="trendTooltip" class="chart-tooltip" role="tooltip" hidden></div></div><p id="trendNote" class="trend-note"></p>
             </article>
             <article class="panel composition-panel">
-              <div class="panel-title"><div><small data-i18n="compositionLabel">构成</small><h2 data-i18n="compositionTitle">时间分布</h2></div></div>
+              <div class="panel-title"><h2 data-i18n="compositionTitle">时间分布</h2></div>
+              <div class="composition-body">
               <div class="donut-wrap">
                 <canvas id="donutChart" data-i18n-aria="donutChartLabel" aria-label="网站时间分布图"></canvas>
                 <div class="donut-center"><strong id="donutHours">—</strong><small id="donutLabel" data-i18n="total">总计</small></div>
               </div>
               <div id="donutLegend" class="legend"></div>
+              </div>
             </article>
           </div>
 
           <article id="usagePatterns" class="panel usage-patterns" hidden>
-            <div class="panel-title"><div><small data-i18n="patternsKicker">规律</small><h2 data-i18n="patternsTitle">浏览规律</h2></div><span id="patternsCoverage" class="chip"></span></div>
+            <div class="panel-title"><h2 data-i18n="patternsTitle">浏览规律</h2><span id="patternsCoverage" class="chip"></span></div>
             <div id="patternTabs" class="pattern-tabs" role="tablist" data-i18n-aria="patternsTitle" aria-label="浏览规律"></div>
             <p id="patternDescription" class="pattern-description"></p><div id="patternContent" role="tabpanel"></div>
             <p id="hourlyCoverage" class="pattern-description"></p>
           </article>
           <article class="panel site-table-panel">
-            <div class="panel-title"><div><small data-i18n="detailsLabel">明细</small><h2 data-i18n="siteRankingTitle">网站排行</h2></div><input id="siteSearch" type="search" data-i18n-placeholder="siteSearchPlaceholder" placeholder="搜索网站" /></div>
-            <div class="table-wrap">
-              <table>
+            <div class="panel-title"><h2 id="rankingHeading" data-i18n="siteRankingTitle">网站排行</h2><input id="siteSearch" type="search" data-i18n-placeholder="siteSearchPlaceholder" data-i18n-aria="siteSearchPlaceholder" aria-label="搜索网站" placeholder="搜索网站" /></div>
+            <div class="table-wrap" role="region" tabindex="0" aria-labelledby="rankingHeading">
+              <table aria-labelledby="rankingHeading">
                 <colgroup>
                   <col class="site-column" />
                   <col class="duration-column" />
@@ -69,10 +95,11 @@
                   <col class="visits-column" />
                   <col class="url-column" />
                 </colgroup>
-                <thead><tr><th data-i18n="tableWebsite">网站</th><th class="duration-head" data-i18n="tableDuration">时长</th><th data-i18n="tableShare">占比</th><th class="visits-head" data-i18n="tableVisits">访问次数</th><th data-i18n="tableLastVisit">最近访问</th></tr></thead>
+                <thead><tr><th scope="col" data-i18n="tableWebsite">网站</th><th scope="col" class="duration-head" data-i18n="tableDuration">时长</th><th scope="col" data-i18n="tableShare">占比</th><th scope="col" class="visits-head" data-i18n="tableVisits">访问次数</th><th scope="col" data-i18n="tableLastVisit">最近访问</th></tr></thead>
                 <tbody id="siteTable"></tbody>
               </table>
             </div>
+            <p id="siteEmpty" role="status" hidden></p>
             <div class="table-pagination">
               <span id="sitePageSummary">—</span>
               <div class="pagination-actions">

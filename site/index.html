@@ -1,6 +1,99 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time Lens · 时光镜 — Chrome 扩展 · 网站访问计时</title><meta name="description" content="自动统计有效浏览时间，以网站排行和趋势回顾你的浏览习惯。"><meta name="color-scheme" content="light dark"><link rel="icon" href="logo.png"><link rel="stylesheet" href="site.css"><script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js" defer></script>
-<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js" defer></script>
-<script src="cloud-auth.js" defer></script><link rel="stylesheet" href="cloud.css"></head><body>
-<header><a class="brand" href="./"><img src="logo.png" width="40" height="40" alt=""><span>Time Lens · 时光镜</span></a><nav aria-label="页面导航"><a href="./#features">功能</a><a href="./#start">开始使用</a><a href="privacy.html">隐私</a></nav></header><main><section class="hero"><div><p class="eyebrow">Chrome 扩展 · 网站访问计时</p><h1>给浏览时间，一个清晰的刻度。</h1><p class="lead">自动统计有效浏览时间，以网站排行和趋势回顾你的浏览习惯。</p><div class="actions"><a class="button primary" href="https://chromewebstore.google.com/detail/idihkkiapagakajacljibnpekkfpiacm">前往 Chrome 应用商店</a><a class="button" href="https://github.com/yuzhounh/timelens-chrome-extension/releases/latest">GitHub 发布版</a><button class="button" data-cloud-login data-cloud-label="打开网页面板">打开网页面板</button></div><p class="note">当前 GitHub 公开发布版：v1.6.10。安装后的程序或扩展负责采集与展示记录。</p></div><img class="hero-logo" src="logo.png" alt="Time Lens · 时光镜 图标" width="160" height="160"></section><section id="features"><h2>用简单的方式，了解使用习惯</h2><div class="cards"><article class="card"><h3>有效浏览计时</h3><p>统计当前激活网页的浏览时间，切换窗口或电脑空闲时自动暂停。</p></article><article class="card"><h3>直观查看趋势</h3><p>从工具栏查看今日排行，在仪表盘中回顾网站用时与日期趋势。</p></article><article class="card"><h3>保留自己的记录</h3><p>支持 JSON 备份、导入与数据管理，可按需要排除指定网站。</p></article></div></section><section class="steps" id="start"><h2>开始使用</h2><ol><li>在 Chrome 应用商店安装，或从 GitHub Releases 下载扩展。</li><li>固定工具栏图标，正常浏览网站即可开始计时。</li><li>点击扩展查看今日统计，打开完整仪表盘回顾浏览趋势。</li></ol><a href="https://github.com/yuzhounh/timelens-chrome-extension#readme">查看完整使用说明 →</a></section><p id="auth-message" role="status"></p></main><footer><span>Time Lens · 时光镜 · 开源工具</span><div><a href="https://github.com/yuzhounh/timelens-chrome-extension">GitHub</a><a href="privacy.html">隐私说明</a><a href="https://soft-trace.pages.dev/">相关项目</a></div></footer>
-</body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Time Lens · 时光镜 — Chrome 扩展 · 网站访问计时</title>
+    <meta name="description" content="自动统计有效浏览时间，以网站排行和趋势回顾你的浏览习惯。">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="logo.png">
+    <link rel="stylesheet" href="site.css">
+    <script src="site-nav.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js" defer></script>
+    <script src="cloud-auth.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./"><img src="logo.png" width="38" height="38" alt="">Time Lens · 时光镜</a>
+      <nav id="site-nav" aria-label="页面导航">
+        <a href="./#features">功能</a>
+        <a href="./#start">开始使用</a>
+        <a href="privacy.html">隐私</a>
+      </nav>
+      <button class="hamburger" type="button" aria-label="打开导航" aria-haspopup="dialog" aria-controls="site-drawer" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="intro">
+          <p class="eyebrow">Chrome 扩展 · 网站访问计时</p>
+          <h1>给浏览时间，<br>一个清晰的刻度。</h1>
+          <p class="lead">自动记录你在每个网站上花的时间。点开工具栏，就能看到今日总时长和用时最多的网站。</p>
+          <div class="actions">
+            <a class="button primary" href="https://chromewebstore.google.com/detail/idihkkiapagakajacljibnpekkfpiacm">
+              前往 Chrome 应用商店
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+            </a>
+            <a class="release" href="https://github.com/yuzhounh/timelens-chrome-extension/releases/latest">GitHub 公开发布版 1.6.10</a>
+          </div>
+        </div>
+        <section class="cloud-access" aria-labelledby="cloud-title">
+          <img class="hero-logo" src="logo.png" alt="" width="88" height="88">
+          <h2 id="cloud-title">查看云端记录</h2>
+          <p>已开启同步？用同一 Google 账户登录，在电脑或手机上查看各台设备的记录。</p>
+          <button class="button" type="button" data-cloud-login data-cloud-label="打开网页面板">打开网页面板</button>
+          <p id="auth-message" role="status"></p>
+        </section>
+      </section>
+      <section id="features" aria-labelledby="features-title">
+        <h2 id="features-title">从今天的用时，看长期的习惯</h2>
+        <div class="features">
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M9 2h6M12 5V2m0 7v4l3 2M18 7l2-2"/></svg>
+            <h3>只计有效浏览</h3>
+            <p>只为当前活动网页计时。切到其他应用或电脑空闲时，计时自动暂停。</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V6m6 10V9"/></svg>
+            <h3>按周期回看趋势</h3>
+            <p>在仪表盘切换日、周或月，对照网站排行和时间分布，找出用时变化。</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4 4 8 8 10 4-2 8-6 8-10V6zM8.5 12l2.5 2.5 5-5"/></svg>
+            <h3>自己管理记录</h3>
+            <p>在扩展中排除不想统计的网站，或使用 JSON 文件备份和恢复本机记录。</p>
+          </article>
+        </div>
+      </section>
+      <section class="steps" id="start">
+        <h2>开始使用</h2>
+        <ol>
+          <li>在电脑上从 Chrome 应用商店安装扩展，或从 GitHub 下载发布版。</li>
+          <li>将时光镜固定到工具栏，正常浏览网页即可开始计时。</li>
+          <li>点击图标查看今日排行，打开完整仪表盘回顾趋势。</li>
+        </ol>
+        <a href="https://github.com/yuzhounh/timelens-chrome-extension#readme">查看完整使用说明 →</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <span>Time Lens · 时光镜 · 开源工具</span>
+      <div>
+        <a href="https://github.com/yuzhounh/timelens-chrome-extension">GitHub</a>
+        <a href="privacy.html">隐私说明</a>
+        <a href="https://soft-trace.pages.dev/">相关项目</a>
+      </div>
+    </footer>
+    <dialog class="drawer-panel" id="site-drawer" aria-labelledby="drawer-title">
+      <div class="drawer-heading">
+        <strong id="drawer-title">Time Lens · 时光镜</strong>
+        <form method="dialog">
+          <button type="submit" aria-label="关闭导航" autofocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

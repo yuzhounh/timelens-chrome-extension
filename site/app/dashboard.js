@@ -154,11 +154,12 @@ function renderDeviceScope(stored) {
   select.innerHTML = `<option value="all">${escapeHtml(I18n.t("cloudAll"))}</option>` + deviceEntries(stored).map((device) =>
     `<option value="${escapeHtml(device.isLocal ? "local" : device.id)}">${escapeHtml(device.name)}${device.isLocal ? ` · ${escapeHtml(I18n.t("deviceThis"))}` : ""}</option>`).join("");
   select.value = [...select.options].some((option) => option.value === selected) ? selected : "all";
+  select.title = select.selectedOptions[0].textContent;
 }
 
 async function renderDevices() {
   const stored=await chrome.storage.local.get(['cloudDevices','cloudCache']);
-  document.getElementById('deviceList').innerHTML=deviceEntries(stored).map(device=>'<div class="device-item"><strong>'+escapeHtml(device.name)+'</strong><small>已同步设备</small></div>').join('');
+  document.getElementById('deviceList').innerHTML=deviceEntries(stored).map(device=>'<div class="device-item"><strong>'+escapeHtml(device.name)+'</strong><small>'+escapeHtml(I18n.t('cloudSynced'))+'</small></div>').join('');
 }
 
 const deviceRenameTimers = new Map();
@@ -238,6 +239,13 @@ function activateSettingsPanel(name, focus = false) {
   if (focus) selected.focus();
 }
 
+const narrowSettings = window.matchMedia("(max-width: 600px)");
+function updateSettingsOrientation() {
+  document.querySelector(".settings-tabs").setAttribute("aria-orientation", narrowSettings.matches ? "horizontal" : "vertical");
+}
+narrowSettings.addEventListener("change", updateSettingsOrientation);
+updateSettingsOrientation();
+
 function openSettingsDialog() {
   const dialog = document.getElementById("settingsDialog");
   if (dialog.open) return;
@@ -285,6 +293,7 @@ for (const button of document.querySelectorAll("[data-settings-tab]")) {
 }
 
 document.getElementById("dataScope").addEventListener("change", async (event) => {
+  event.target.title = event.target.selectedOptions[0].textContent;
   await chrome.storage.local.set({ viewScope: event.target.value });
   await refreshDataView();
 });
@@ -300,6 +309,24 @@ for (const [id, type] of [["cloudSignIn", "cloud-sign-in"], ["cloudSignOut", "cl
   });
 }
 
+function renderDurationMetric(id, milliseconds) {
+  const value = displayDuration(milliseconds);
+  document.getElementById(id).innerHTML = escapeHtml(value).replace(
+    /(\d+)(\s*[a-zA-Z分钟小时]+)/g, '<span class="duration-part">$1<span class="duration-unit">$2</span></span>'
+  );
+}
+
+function renderPeriodLabel(label) {
+  const heading = document.getElementById("periodLabel");
+  const [name, dates] = label.split(" · ");
+  if (!dates) {
+    heading.textContent = label;
+    return;
+  }
+  const range = escapeHtml(dates).replace(/\d{4}-\d{2}-\d{2}/g, "<time>$&</time>");
+  heading.innerHTML = `${escapeHtml(name)}<span class="period-divider"> · </span><span class="period-dates">${range}</span>`;
+}
+
 function renderOverview() {
   const range = resolvePeriod();
   const summary = Core.aggregate(appState.dailyStats, range.start, range.end);
@@ -307,13 +334,13 @@ function renderOverview() {
   const activeDayCount = summary.days.filter((day) => day.durationMs > 0).length;
   const analyzedDays = Math.max(1, summary.days.filter(day => Object.keys(appState.dailyStats[day.date] || {}).length).length);
 
-  document.getElementById("totalTime").textContent = displayDuration(summary.totalMs);
-  document.getElementById("dailyAverage").textContent = displayDuration(summary.totalMs / analyzedDays);
+  renderDurationMetric("totalTime", summary.totalMs);
+  renderDurationMetric("dailyAverage", summary.totalMs / analyzedDays);
   document.getElementById("visitCount").textContent = I18n.formatNumber(summary.totalVisits);
   document.getElementById("activeDays").textContent = I18n.t("metricActiveDays", String(activeDayCount));
-  document.getElementById("rangeLabel").textContent = range.label;
-  document.getElementById("periodLabel").textContent = range.label;
-  document.getElementById("trendTotal").textContent = `${range.start} — ${range.end}`;
+  document.getElementById("rangeLabel").textContent = range.start === range.end
+    ? range.start : `${range.start} — ${range.end}`;
+  renderPeriodLabel(range.label);
   document.getElementById("trendHeading").textContent = self.TimeLensAnalytics.monthly(appState.periodType, summary.days.length)
     ? I18n.t("trendMonthly")
     : I18n.t("trendDaily");
@@ -428,6 +455,32 @@ function setupCanvas(canvas) {
   return { ctx, width: rect.width, height: rect.height };
 }
 
+function trendTicks(ctx, days, pointAt, width) {
+  const weekday = appState.periodType === "weekly"
+    ? new Intl.DateTimeFormat(I18n.localeTag(), { weekday: "short" }) : null;
+  const measured = new Map();
+  function tickAt(index) {
+    if (measured.has(index)) return measured.get(index);
+    const day = days[index];
+    let label = day.hour !== undefined ? String(day.hour).padStart(2, "0") + ":00"
+      : day.date.length === 7 ? day.date.replace("-", "/") : day.date.slice(5).replace("-", "/");
+    if (weekday) label = weekday.format(Core.parseDate(day.date)) + " " + label;
+    const half = ctx.measureText(label).width / 2;
+    const x = Math.max(half, Math.min(width - half, pointAt(index).x));
+    const tick = { label, x, left: x - half, right: x + half, future: day.future };
+    measured.set(index, tick);
+    return tick;
+  }
+
+  // Preserve both endpoints and check actual gaps after snapping to bars and canvas edges.
+  for (let count = Math.min(9, days.length); count >= 2; count--) {
+    const ticks = Array.from({ length: count }, (_, i) =>
+      tickAt(Math.round(i * (days.length - 1) / (count - 1))));
+    if (ticks.every((tick, i) => !i || tick.left - ticks[i - 1].right >= 12)) return ticks;
+  }
+  return days.length ? [tickAt(0)] : [];
+}
+
 function drawTrend(canvas, days) {
   const { ctx, width, height } = setupCanvas(canvas);
   const margin = { top: 18, right: 12, bottom: 42, left: 46 };
@@ -438,16 +491,15 @@ function drawTrend(canvas, days) {
   const pointAt = index => ({ x: margin.left + slot * (index + .5),
     y: margin.top + chartHeight * (1 - days[index].durationMs / 3600000 / max) });
   ctx.clearRect(0, 0, width, height);
-  ctx.font = '11px system-ui, "Microsoft YaHei", sans-serif';
+  ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
   ctx.textAlign = 'left';
   ctx.lineWidth = 1;
   for (let row = 0; row <= 4; row++) {
     const y = margin.top + chartHeight * row / 4;
     ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(width-margin.right, y);
-    ctx.strokeStyle = '#dce9e4'; ctx.stroke(); ctx.fillStyle = '#748a81';
+    ctx.strokeStyle = '#dce9e4'; ctx.stroke(); ctx.fillStyle = '#586f65';
     ctx.fillText(`${(max*(1-row/4)).toFixed(1)}h`, 3, y+3);
   }
-  const labelEvery = Math.max(1, Math.ceil(days.length / (appState.periodType === 'weekly' ? 7 : 8)));
   days.forEach((day,index) => {
     const p = pointAt(index), bottom = margin.top + chartHeight;
     const barWidth = Math.max(1, Math.min(48, slot*.64));
@@ -459,13 +511,12 @@ function drawTrend(canvas, days) {
       ctx.fillStyle = index === trend.hoverIndex ? '#477b68' : '#6f9f8e';
       ctx.fillRect(p.x-barWidth/2, p.y, barWidth, Math.max(2,bottom-p.y));
     }
-    if(index%labelEvery===0 || index===days.length-1){
-      let label = day.hour !== undefined ? String(day.hour).padStart(2,'0')+':00' : day.date.length===7 ? day.date.replace('-', '/') : day.date.slice(5).replace('-', '/');
-      if(appState.periodType==='weekly')label = Core.parseDate(day.date).toLocaleDateString(I18n.localeTag(),{weekday:'short'})+' '+label;
-      ctx.fillStyle = day.future ? '#a4b3ac' : '#748a81'; ctx.textAlign = 'center';
-      ctx.fillText(label,p.x,height-12);
-    }
   });
+  ctx.textAlign = 'center';
+  for (const tick of trendTicks(ctx, days, pointAt, width)) {
+    ctx.fillStyle = tick.future ? '#758b81' : '#586f65';
+    ctx.fillText(tick.label, tick.x, height - 12);
+  }
   ctx.textAlign = 'left';
   trend.layout = {margin,chartWidth,count:days.length,pointAt};
   if(trend.hoverIndex!==null && trend.hoverIndex<days.length)
@@ -726,19 +777,20 @@ function renderSiteTable() {
   appState.sitePage = Math.min(Math.max(1, appState.sitePage), totalPages);
   const startIndex = (appState.sitePage - 1) * appState.sitePageSize;
   const pageSites = sites.slice(startIndex, startIndex + appState.sitePageSize);
-  document.getElementById("siteTable").innerHTML = sites.length
-    ? pageSites.map((site, index) => {
+  const empty = document.getElementById("siteEmpty");
+  empty.hidden = sites.length > 0;
+  if (!sites.length) empty.textContent = I18n.t(query ? "noMatchingData" : "noData");
+  document.getElementById("siteTable").innerHTML = pageSites.map((site, index) => {
         const color = COLORS[(startIndex + index) % COLORS.length];
         const share = summary.totalMs ? site.durationMs / summary.totalMs * 100 : 0;
         return `<tr>
-          <td><div class="site-cell"><span class="favicon" style="background:${color}">${escapeHtml(site.host[0] || "·")}</span><strong title="${escapeHtml(site.host)}">${escapeHtml(site.host)}</strong></div></td>
+          <td><div class="site-cell"><span class="favicon" aria-hidden="true" style="background:${color}">${escapeHtml(site.host[0] || "·")}</span><strong title="${escapeHtml(site.host)}">${escapeHtml(site.host)}</strong></div></td>
           <td class="duration-cell">${escapeHtml(displayDuration(site.durationMs))}</td>
-          <td><div class="share-cell"><div class="share-track"><span class="share-bar" style="width:${Math.max(2, share)}%;background:${color}"></span></div><div class="share-spacer"></div><span class="share-value">${share.toFixed(1)}%</span></div></td>
+          <td><div class="share-cell"><div class="share-track"><span class="share-bar" style="width:${Math.max(2, share)}%;background:${color}"></span></div><span class="share-value">${share.toFixed(1)}%</span></div></td>
           <td class="visits-cell">${I18n.formatNumber(site.visits)}</td>
           <td><div class="visit-cell"><strong class="visit-title" title="${escapeHtml(site.title)}">${escapeHtml(site.title)}</strong><span class="site-url" title="${escapeHtml(site.url || "—")}">${escapeHtml(site.url || "—")}</span></div></td>
         </tr>`;
-      }).join("")
-    : `<tr><td colspan="5" class="empty">${escapeHtml(I18n.t("noMatchingData"))}</td></tr>`;
+      }).join("");
   document.getElementById("sitePageSummary").textContent = sites.length
     ? I18n.t("sitePageSummary", String(appState.sitePage), String(totalPages), I18n.formatNumber(sites.length))
     : I18n.t("sitePageEmpty");
